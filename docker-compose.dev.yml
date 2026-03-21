@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    working_dir: /app
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: development
+      DB_HOST: postgres
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      APP_PORT: ${APP_PORT}
+      RESET_DB: ${RESET_DB:-false}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    command: sh -c "npm ci && npm run migrate && npm run dev"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: dev
+    working_dir: /app
+    environment:
+      NODE_ENV: development
+      # Browser calls API on host-mapped port; Next rewrites use BACKEND_INTERNAL_URL in Docker.
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      BACKEND_INTERNAL_URL: http://backend:3000
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev
+    depends_on:
+      - backend
+
+  smoke:
+    image: node:20-alpine
+    working_dir: /workspace
+    env_file:
+      - .env
+    environment:
+      API_BASE_URL: http://backend:3000
+      SMOKE_WATCH_INTERVAL_MS: 2000
+      SMOKE_STARTUP_RETRY_MS: 5000
+    volumes:
+      - ./:/workspace
+    command: sh -c "node scripts/smoke-watch.mjs"
+    depends_on:
+      - backend
+      - frontend
+
+volumes:
+  postgres_data_dev:

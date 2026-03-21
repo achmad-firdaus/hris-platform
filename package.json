@@ -1,0 +1,49 @@
+{
+  "name": "hris",
+  "version": "1.0.0",
+  "description": "",
+  "main": "db-test.js",
+  "scripts": {
+    "test": "echo \"Run: npm run test:rbac | npm run test:integration | npm run test:smoke\" && exit 0",
+    "test:rbac": "node backend/tests/rbac.test.js",
+    "test:auth": "node backend/tests/auth-flows.test.js",
+    "test:employee": "node backend/tests/employee-management.test.js",
+    "test:leave": "node backend/tests/leave-approval-flow.test.js",
+    "test:audit": "node backend/tests/audit-hash-chain.test.js",
+    "test:security": "node backend/tests/security-alerts.test.js",
+    "test:integration": "node backend/tests/auth-flows.test.js && node backend/tests/rbac.test.js && node backend/tests/employee-management.test.js && node backend/tests/leave-approval-flow.test.js && node backend/tests/audit-hash-chain.test.js && node backend/tests/security-alerts.test.js",
+    "test:smoke": "node scripts/smoke-api.mjs",
+    "test:smoke:watch": "node scripts/smoke-watch.mjs",
+    "db:test": "node db-test.js",
+    "db:migrate": "node backend/src/database/runMigrations.js",
+    "db:seed": "RUN_MODE=seed node backend/src/database/runMigrations.js",
+    "db:reset": "RESET_DB=true node backend/src/database/runMigrations.js",
+    "dev:docker": "docker compose -f docker-compose.dev.yml up --build",
+    "prod:docker": "docker compose -f docker-compose.prod.yml up --build",
+    "start": "node backend/src/index.js",
+    "audit:monitor": "node backend/src/jobs/auditMonitoringRunner.js",
+    "lint": "eslint backend/src scripts db db-test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.3.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "node-cron": "^4.2.1",
+    "pg": "^8.20.0",
+    "pino": "^10.3.1",
+    "pino-http": "^11.0.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "eslint": "^10.1.0"
+  }
+}
